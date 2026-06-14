@@ -8,7 +8,7 @@ export default function LoginPage() {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -27,12 +27,22 @@ export default function LoginPage() {
         router.push('/dashboard')
         router.refresh()
       }
-    } else {
+    } else if (mode === 'signup') {
       const { error: err } = await supabase.auth.signUp({ email, password })
       if (err) {
         setError(err.message)
       } else {
         setMessage('Check your email to confirm your account, then log in.')
+        setMode('login')
+      }
+    } else {
+      const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/auth/update-password`,
+      })
+      if (err) {
+        setError(err.message)
+      } else {
+        setMessage('Check your email for a password reset link.')
         setMode('login')
       }
     }
@@ -51,7 +61,7 @@ export default function LoginPage() {
         </div>
         <div className="bg-white rounded-2xl p-6 space-y-4">
           <h2 className="text-base font-bold text-[#0a1628]">
-            {mode === 'login' ? 'Sign in to your account' : 'Create an account'}
+            {mode === 'login' ? 'Sign in to your account' : mode === 'signup' ? 'Create an account' : 'Reset your password'}
           </h2>
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Email</label>
@@ -68,8 +78,18 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50"
           >
-            {loading ? 'Loading...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+            {loading ? 'Loading...' : mode === 'login' ? 'Sign In' : mode === 'signup' ? 'Create Account' : 'Send Reset Link'}
           </button>
+          {mode === 'login' && (
+            <p className="text-center text-xs text-gray-500">
+              <button
+                onClick={() => { setMode('reset'); setError(''); setMessage('') }}
+                className="text-red-600 font-semibold hover:underline"
+              >
+                Forgot password?
+              </button>
+            </p>
+          )}
           <p className="text-center text-xs text-gray-500">
             {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
             <button
